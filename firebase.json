@@ -1,0 +1,12 @@
+{
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "python312",
+      "entry_point": "convert",
+      "https_trigger": {},
+      "max_instances": 3
+    }
+  ]
+}
