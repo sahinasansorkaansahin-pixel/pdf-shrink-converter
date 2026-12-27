@@ -3,3 +3,7 @@ __pycache__/
 .venv/
 service-account*.json
 firebase-debug.log
+*.pdf
+out.*
+functions/.venv/
+__pycache__/
