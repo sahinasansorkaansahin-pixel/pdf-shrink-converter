@@ -1,11 +1,12 @@
 import io
+import os
 import csv
 import functions_framework
 import pdfplumber
 from docx import Document
 from openpyxl import Workbook
 
-MAX_PDF_BYTES = 25 * 1024 * 1024  # 25 MB guard for Spark free tier
+MAX_PDF_BYTES = int(os.environ.get("MAX_PDF_BYTES", str(25 * 1024 * 1024)))  # 25 MB guard for Spark free tier
 
 
 def _extract(request):
@@ -31,6 +32,16 @@ def _extract(request):
             for tbl in tbls or []:
                 tables.append(tbl)
     return pages_text, tables
+
+
+def _text_fallback_table(pages_text):
+    rows = []
+    for t in pages_text:
+        for line in t.split("\n"):
+            line = line.strip()
+            if line:
+                rows.append([line])
+    return [rows] if rows else []
 
 
 def _csv_bytes(tables):
@@ -119,12 +130,12 @@ def convert(request):
         if fmt == "txt":
             body, ctype, ext = _txt_bytes(pages_text), "text/plain; charset=utf-8", "txt"
         elif fmt == "csv":
-            body, ctype, ext = _csv_bytes(tables), "text/csv; charset=utf-8", "csv"
+            body, ctype, ext = _csv_bytes(tables or _text_fallback_table(pages_text)), "text/csv; charset=utf-8", "csv"
         elif fmt == "docx":
             body, ctype, ext = _docx_with_tables(pages_text, tables), \
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"
         elif fmt == "xlsx":
-            body, ctype, ext = _xlsx_bytes(tables), \
+            body, ctype, ext = _xlsx_bytes(tables or _text_fallback_table(pages_text)), \
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"
         else:
             return ("unsupported_format", 400)
